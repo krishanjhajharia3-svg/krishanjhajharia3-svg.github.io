@@ -999,94 +999,6 @@ body.light-mode .notif-close{background:rgba(0,0,0,.08)!important;border-color:r
 
 </style>
 
-<!-- OneSignal Push Notifications -->
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    try {
-      await OneSignal.init({
-        appId: "4f8bda74-1bbd-4e7c-915f-94fcfd15795c",
-        serviceWorkerPath: "/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/" },
-        notifyButton: { enable: false },
-        allowLocalhostAsSecureOrigin: true,
-        // TWA ke liye prompt automatically dikhao
-        promptOptions: {
-          slidedown: {
-            prompts: [{
-              type: "push",
-              autoPrompt: true,
-              text: {
-                actionMessage: "Leado se follow-up reminders paane ke liye allow karein!",
-                acceptButton: "Allow",
-                cancelButton: "Baad mein"
-              },
-              delay: {
-                pageViews: 1,
-                timeDelay: 3
-              }
-            }]
-          }
-        },
-        welcomeNotification: {
-          title: "Leado CRM",
-          message: "Notifications ON! Follow-up reminders milenge! 🎉"
-        }
-      });
-      
-      console.log('OneSignal initialized!');
-      
-      // Subscription status check karo
-      const isSubscribed = OneSignal.User.PushSubscription.optedIn;
-      console.log('Subscribed:', isSubscribed);
-      
-      // ✅ v3: permission एक ही जगह से माँगी जाती है (नीचे requestNotifPermission)
-      
-      // Player ID save karo
-      setTimeout(async function() {
-        const playerId = OneSignal.User.PushSubscription.id;
-        if(playerId) {
-          localStorage.setItem('os_player_id', playerId);
-          console.log('OneSignal Player ID saved:', playerId);
-          
-          // FCM Token bhi save karo — window._fbMessaging use karo (module scope fix)
-          try {
-            if(window._fbMessaging && window._fbFunctions && window._fbAuth && window._fbAuth.currentUser) {
-              const { doc, setDoc } = window._fbFunctions;
-              const db = window._fbDb;
-              // Dynamic import for getToken
-              const { getToken } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js');
-              const fcmToken = await getToken(window._fbMessaging, {
-                vapidKey: 'BIWp7MB4UU6R-OLHn16Tq2Uld8M3fAkNeMzGMaR07YVPMbVgNY8iPHpNoDIxdfEPjDfWXCdbX8Wd3gtraB809S8',
-                serviceWorkerRegistration: await window._getFcmSwReg()
-              });
-              if(fcmToken){
-                const uid = window._fbAuth?.currentUser?.uid || 'anonymous';
-                await setDoc(doc(db, 'fcm_tokens', uid), {
-                  token: fcmToken,
-                  updatedAt: new Date().toISOString()
-                });
-                console.log('[FCM] Token saved via OneSignal block!', fcmToken.substring(0,20)+'...');
-                window._fcmToken = fcmToken;
-              }
-            }
-          } catch(e){ console.log('[FCM] Token error in OneSignal block:', e.message); }
-        }
-      }, 2000);
-      
-      // Subscription change listener
-      OneSignal.User.PushSubscription.addEventListener('change', function(event) {
-        console.log('Subscription changed:', event);
-        const id = OneSignal.User.PushSubscription.id;
-        if(id) localStorage.setItem('os_player_id', id);
-      });
-      
-    } catch(e) {
-      console.log('OneSignal error:', e);
-    }
-  });
-</script>
 </head>
 <body>
 
@@ -4663,9 +4575,6 @@ function showSkeletonLoading(){
 })();
 
 
-// ===== ONESIGNAL NOTIFICATIONS =====
-const OS_APP_ID = '4f8bda74-1bbd-4e7c-915f-94fcfd15795c';
-// OneSignal REST API key यहाँ से हटाई गई — यह सिर्फ़ server पर रहनी चाहिए
 
 // Follow-up reminder schedule karo
 async function scheduleFollowupNotification(lead){
@@ -5655,7 +5564,6 @@ function requestNotifPermission(){
   function _granted(){
     startNotifScheduler();
     try{ scheduleAllNotifications(); }catch(e){}
-    try{ if(window.OneSignal && OneSignal.User) OneSignal.User.PushSubscription.optIn(); }catch(e){}
   }
   if(Notification.permission==='default'){
     Notification.requestPermission().then(function(p){
