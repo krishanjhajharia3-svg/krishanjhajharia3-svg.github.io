@@ -21,6 +21,8 @@ const messaging = firebase.messaging();
 // App band ho tab bhi yeh fire hoga!
 messaging.onBackgroundMessage(function(payload) {
   console.log('[FCM SW] Background message received!', payload);
+  // 'notification' wale message ko Firebase khud dikhata hai — dobara mat dikhao
+  if (payload.notification) return;
 
   const title = (payload.notification && payload.notification.title)
     ? payload.notification.title
