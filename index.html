@@ -48,6 +48,25 @@
   window._fbFunctions = { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, doc, setDoc, getDoc, collection, getDocs, deleteDoc };
 
   // ===== FCM TOKEN SAVE — Lazy load with dynamic import =====
+  // FCM ke liye alag scope wala service worker. OneSignal '/' scope par apni push
+  // subscription banata hai; dono ek hi worker par hon to FCM token toot jata hai
+  // (THIRD_PARTY_PERMISSION_DENIED).
+  window._getFcmSwReg = async function(){
+    const scope = '/firebase-cloud-messaging-push-scope';
+    let reg = await navigator.serviceWorker.getRegistration(scope);
+    if(!reg || !reg.active || !reg.active.scriptURL.endsWith('/firebase-messaging-sw.js')){
+      reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: scope });
+    }
+    if(!reg.active){
+      await new Promise(function(resolve){
+        const w = reg.installing || reg.waiting;
+        if(!w) return resolve();
+        w.addEventListener('statechange', function(){ if(w.state === 'activated') resolve(); });
+      });
+    }
+    return reg;
+  };
+
   async function initFCMandSaveToken(userId) {
     try {
       if (!('Notification' in window)) return;
@@ -59,8 +78,8 @@
         return;
       }
 
-      // ✅ FCM Token — lazy dynamic import
-      const swReg = await navigator.serviceWorker.ready;
+      // ✅ FCM ka apna alag service worker — OneSignal ke saath conflict nahi hoga
+      const swReg = await window._getFcmSwReg();
       const { getMessaging, getToken } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js");
       if(!window._fbMessaging) window._fbMessaging = getMessaging(app);
       const token = await getToken(window._fbMessaging, {
@@ -78,6 +97,8 @@
         });
         window._fcmToken = token;
         console.log('[FCM] Token saved successfully!', token.substring(0,20)+'...');
+        // Naye token ke saath sab follow-up reminders dobara save karo
+        try { if(typeof window.scheduleAllNotifications === 'function') window.scheduleAllNotifications(); } catch(e){}
       }
     } catch(e) {
       console.log('[FCM] Token init error:', e.message || e);
@@ -1038,7 +1059,7 @@ body.light-mode .notif-close{background:rgba(0,0,0,.08)!important;border-color:r
               const { getToken } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js');
               const fcmToken = await getToken(window._fbMessaging, {
                 vapidKey: 'BIWp7MB4UU6R-OLHn16Tq2Uld8M3fAkNeMzGMaR07YVPMbVgNY8iPHpNoDIxdfEPjDfWXCdbX8Wd3gtraB809S8',
-                serviceWorkerRegistration: await navigator.serviceWorker.getRegistration('/')
+                serviceWorkerRegistration: await window._getFcmSwReg()
               });
               if(fcmToken){
                 const uid = window._fbAuth?.currentUser?.uid || 'anonymous';
