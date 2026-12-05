@@ -998,3 +998,20 @@ body.light-mode .followup-day{color:var(--accent-primary)!important}
 .btn-primary:disabled{opacity:.6}
 .ob-foot{display:block!important}
 .ob-foot [class^="ic-"]{margin-right:4px}
+
+/* ===== v7.1 bug fixes ===== */
+/* Follow-up popup kabhi form ke upar na aaye */
+.notif-popup{z-index:290!important;border-color:var(--border-light)!important}
+body.light-mode .notif-popup{border-color:var(--border)!important}
+/* Lead form ka save bar: neeche se content na jhaanke */
+.sticky-actions{position:sticky;bottom:-30px;margin:8px 0 -30px;padding:10px 0 38px;background:var(--bg-card);border-top:1px solid var(--border);z-index:2}
+body.light-mode .sticky-actions{background:#fff}
+/* Home ke Call / Done buttons ungli se aasani se dabein */
+.home-call-btn,.home-done-btn{min-height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+/* Chhote phone par header: naam ek line mein, icons screen se bahar na jayein */
+.app-logo{min-width:0;flex:1 1 auto;overflow:hidden}
+.app-logo > div:last-child{min-width:0}
+.app-title-text,.app-subtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.header-actions{flex-shrink:0}
+@media(max-width:400px){.app-header{padding-left:12px!important;padding-right:12px!important;gap:8px}.header-actions{gap:5px!important}.icon-btn{width:34px!important;height:34px!important}}
+.modal{border-top-color:var(--border-light)!important}

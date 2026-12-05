@@ -1262,3 +1262,35 @@ function testNotification(){
 // ═══════════════════════════════════════════════════
 // END NOTIFICATION SYSTEM
 // ═══════════════════════════════════════════════════
+
+// ===== ANDROID BACK BUTTON =====
+// Back dabane par: pehle khula form/popup band ho, phir Home tab, phir app se bahar
+(function(){
+  if(!window.history || !history.pushState) return;
+  function openLayers(){ return Array.prototype.slice.call(document.querySelectorAll('.modal-overlay.active, #notifPopup.show')); }
+  function closeLayer(el){
+    if(el.id === 'notifPopup'){ try{ closeNotifPopup(); }catch(e){ el.classList.remove('show'); } return; }
+    var btn = el.querySelector('[onclick^="close"], [onclick*=".close"], [onclick*="close"]');
+    if(btn){ try{ btn.click(); }catch(e){} }
+    if(el.classList.contains('active')) el.classList.remove('active');
+  }
+  function guard(){ try{ history.pushState({ leado: 1 }, ''); }catch(e){} }
+  guard();
+  window.addEventListener('popstate', function(){
+    var layers = openLayers();
+    if(layers.length){ closeLayer(layers[layers.length - 1]); guard(); return; }
+    var cur = (document.querySelector('.tab-content.active') || {}).id;
+    if(cur && cur !== 'tab-home'){ try{ switchTabByName('home'); updateBottomNav('home'); }catch(e){} guard(); return; }
+    history.back();
+  });
+  // Koi form khule to follow-up popup hata do, taaki form ke upar na aaye
+  new MutationObserver(function(muts){
+    for(var i = 0; i < muts.length; i++){
+      var t = muts[i].target;
+      if(t.classList && t.classList.contains('modal-overlay') && t.classList.contains('active')){
+        var p = document.getElementById('notifPopup'); if(p) p.classList.remove('show');
+        break;
+      }
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+})();

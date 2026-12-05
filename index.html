@@ -135,7 +135,7 @@
     localStorage.removeItem('fb_login_pending');
   });
 </script>
-<link rel="stylesheet" href="leado.css?v=7">
+<link rel="stylesheet" href="leado.css?v=7.1">
 
 </head>
 <body>
@@ -657,7 +657,7 @@
     </div>
     <div class="form-group"><label class="form-label"><i class=ic-note></i> Reminder Note</label><input class="form-input" id="fNextNote" type="text" placeholder="Call karke plot details share karein..."></div>
     <!-- STICKY SAVE BUTTON -->
-    <div style="position:sticky;bottom:0;background:var(--bg-card);padding:10px 0 8px;margin-top:8px;border-top:1px solid var(--border)">
+    <div class="sticky-actions">
       <button class="btn-primary" onclick="saveLead()" style="margin-bottom:8px"><i class=ic-save></i> Lead save karein</button>
       <button class="btn-secondary" onclick="closeModal()">Radd karein</button>
       <button class="btn-danger" id="deleteLeadBtn" style="display:none" onclick="deleteLead()"><i class=ic-trash></i> Lead delete karein</button>
@@ -1164,10 +1164,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="leado-core.js?v=7"></script>
+<script src="leado-core.js?v=7.1"></script>
 
 <!-- ✅ WebIntoApp External Link Fix: WhatsApp, Google Drive, Phone sab bahar khulenge -->
-<script src="leado-features.js?v=7"></script>
+<script src="leado-features.js?v=7.1"></script>
 
 <!-- ===== FOLLOW-UP FIXER MODAL ===== -->
 <div class="modal-overlay" id="fixerModal">

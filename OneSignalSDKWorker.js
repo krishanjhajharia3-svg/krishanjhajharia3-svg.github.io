@@ -1,7 +1,7 @@
-// ===== LEADO CRM SW v7 =====
+// ===== LEADO CRM SW v7.1 =====
 // OneSignal hata diya gaya hai — reminders ab Firebase (firebase-messaging-sw.js) se aate hain
-const CACHE='leado-v7';
-self.addEventListener('install',function(e){console.log('[SW] Install v7');self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(['/','./index.html','./manifest.json','./leado.css?v=7','./leado-core.js?v=7','./leado-features.js?v=7']).catch(function(){});}));});
+const CACHE='leado-v7-1';
+self.addEventListener('install',function(e){console.log('[SW] Install v7');self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(['/','./index.html','./manifest.json','./leado.css?v=7.1','./leado-core.js?v=7.1','./leado-features.js?v=7.1']).catch(function(){});}));});
 self.addEventListener('activate',function(e){console.log('[SW] Activate v7');e.waitUntil(self.registration.pushManager.getSubscription().then(function(s){if(s)return s.unsubscribe();}).catch(function(){}).then(function(){return caches.keys();}).then(function(keys){return Promise.all(keys.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
 // Network pehle; mile to cache update karo (offline mein app chale)
 self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET'||!r.url.startsWith('http'))return;var same=new URL(r.url).origin===self.location.origin;e.respondWith(fetch(r).then(function(res){if(same&&res&&res.ok&&res.type==='basic'){var c=res.clone();caches.open(CACHE).then(function(ca){ca.put(r,c);});}return res;}).catch(function(){return caches.match(r).then(function(m){return m||caches.match(r,{ignoreSearch:true});}).then(function(m){return m||(r.mode==='navigate'?caches.match('./index.html'):null);}).then(function(m){return m||Response.error();});}));});

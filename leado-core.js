@@ -1026,13 +1026,6 @@ function _vcfDownload(blob, fileName){
 }
 function closeContactModal(){document.getElementById('contactModal').classList.remove('active');contactId=null;}
 
-// ===== QUICK ADD LEAD =====
-
-function closeQuickModal(){
-  document.getElementById('quickAddModal').classList.remove('active');
-}
-
-// ===== END QUICK ADD =====
 
 function renderProjectChips(){
   var box=document.getElementById('filterChips');if(!box)return;
@@ -1670,7 +1663,7 @@ function initDriveAuth(){
     driveTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE+' '+CONTACTS_SCOPE,callback:async(tokenResponse)=>{if(tokenResponse.error){showToast('❌ Google login failed');return;}driveAccessToken=tokenResponse.access_token;googleAccessToken=tokenResponse.access_token;sessionStorage.setItem('drive_token',driveAccessToken);fetchGoogleUserInfo();if(pendingDriveAction==='backup')await performDriveBackup();else if(pendingDriveAction==='restore')await performDriveRestore();pendingDriveAction=null;}});
     const cached=sessionStorage.getItem('drive_token');if(cached)driveAccessToken=cached;
     const bt=localStorage.getItem('re_drive_backup_time');
-    if(bt){const d=new Date(bt).toLocaleString('en-IN');document.getElementById('driveBackupTime').textContent='Last backup: '+d;}
+    if(bt){const d=new Date(bt).toLocaleString('en-IN');const _bt=document.getElementById('driveBackupTime');if(_bt)_bt.textContent='Last backup: '+d;}
   }catch(e){console.log('Drive auth init:',e);}
 }
 let pendingDriveAction=null;
@@ -1958,6 +1951,8 @@ function showTodayFollowupPopup() {
   const all = [...todayLeads, ...overdue.slice(0, 3)];
 
   if (!all.length) return;
+  // Koi form khula ho to popup mat dikhao
+  if (document.querySelector('.modal-overlay.active')) return;
 
   const popup = document.getElementById('notifPopup');
   const list = document.getElementById('notifList');
@@ -1968,15 +1963,16 @@ function showTodayFollowupPopup() {
     <div class="notif-item">
       <div>
         <div class="notif-name">${esc(l.name)}</div>
-        <div class="notif-date">${l.nextDate === today ? '<i class=ic-clock></i> Aaj' : '<i class=ic-alert></i> Overdue: ' + l.nextDate} — ${esc(l.project || '')}</div>
+        <div class="notif-date">${l.nextDate === today ? '<i class=ic-clock></i> Aaj' : '<i class=ic-alert></i> Overdue: ' + formatDate(l.nextDate)} — ${esc(l.project || '')}</div>
       </div>
       <a href="tel:${l.phone}" style="background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.3);color:#00d4aa;padding:5px 10px;border-radius:8px;font-size:11px;text-decoration:none"><i class=ic-phone></i> Call</a>
     </div>
   `).join('');
 
   popup.classList.add('show');
-  // 8 second baad auto-hide
-  setTimeout(() => popup.classList.remove('show'), 8000);
+  // 8 second baad auto-hide (purana timer hata kar)
+  clearTimeout(window._notifHideT);
+  window._notifHideT = setTimeout(() => popup.classList.remove('show'), 8000);
 
   // Badge update
   document.getElementById('notifBadge').textContent = all.length;
