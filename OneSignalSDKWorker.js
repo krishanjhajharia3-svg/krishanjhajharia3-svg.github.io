@@ -1,8 +1,8 @@
 // ===== LEADO CRM SW v5 =====
-importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
-const CACHE='leado-v5';
+// OneSignal hata diya gaya hai — reminders ab Firebase (firebase-messaging-sw.js) se aate hain
+const CACHE='leado-v6';
 self.addEventListener('install',function(e){console.log('[SW] Install v5');self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(['/','./index.html','./manifest.json']).catch(function(){});}));});
-self.addEventListener('activate',function(e){console.log('[SW] Activate v5');e.waitUntil(caches.keys().then(function(keys){return Promise.all(keys.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
+self.addEventListener('activate',function(e){console.log('[SW] Activate v5');e.waitUntil(self.registration.pushManager.getSubscription().then(function(s){if(s)return s.unsubscribe();}).catch(function(){}).then(function(){return caches.keys();}).then(function(keys){return Promise.all(keys.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener('fetch',function(e){if(e.request.method!=='GET'||!e.request.url.startsWith('http'))return;e.respondWith(fetch(e.request).catch(function(){return caches.match(e.request);}));});
 var sn={};
 self.addEventListener('message',function(e){if(!e.data)return;if(e.data.type==='SKIP_WAITING'){self.skipWaiting();return;}if(e.data.type==='SCHEDULE_NOTIFICATION'){var d=e.data.data;if(!d||!d.scheduledTime)return;var delay=d.scheduledTime-Date.now();if(sn[d.leadId])clearTimeout(sn[d.leadId]);var opts={body:d.body||'Aaj call karna hai!',icon:'/icon-192.png',badge:'/icon-192.png',tag:'followup-'+(d.leadId||'x'),requireInteraction:true,vibrate:[200,100,200],data:{leadId:d.leadId}};if(delay<=0){self.registration.showNotification(d.title||'Follow-up',opts);return;}console.log('[SW] Scheduled:',d.title,'in',Math.round(delay/60000),'min');sn[d.leadId]=setTimeout(function(){self.registration.showNotification(d.title||'Follow-up',opts);delete sn[d.leadId];},delay);}if(e.data.type==='CANCEL_NOTIFICATION'&&e.data.leadId&&sn[e.data.leadId]){clearTimeout(sn[e.data.leadId]);delete sn[e.data.leadId];}});
