@@ -61,6 +61,95 @@
     };
   }
 
+  // ---------- Caller ID + Contacts (LeadoNative plugin) ----------
+  var LNX = P.LeadoNative;
+  if(LNX){
+    function k10(ph){ var d = String(ph || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+    // Leads ki chhoti list phone ko do (call aane par number milane ke liye)
+    window.leadoSyncCallerData = function(){
+      try{
+        var map = {};
+        ((typeof leads !== 'undefined' && leads) || []).forEach(function(l){
+          var k = k10(l && l.phone); if(k.length < 7) return;
+          var lastCall = (l.callHistory && l.callHistory.length) ? (l.callHistory[l.callHistory.length - 1].notes || '') : '';
+          map[k] = { name: l.name || '', project: l.project || '', status: l.status || '', last: String(l.lastTalk || lastCall || l.nextNote || '').slice(0, 80) };
+        });
+        LNX.setCallerData({ map: JSON.stringify(map) });
+      }catch(e){}
+    };
+    // Lead card ka "Save" — seedha phone ki contacts mein (ek tap)
+    window.openContactModal = async function(id){
+      var l = ((typeof leads !== 'undefined' && leads) || []).find(function(x){ return x.id === id; });
+      if(!l) return;
+      var d = String(l.phone || '').replace(/\D/g, '');
+      var phone = String(l.phone || '').trim().charAt(0) === '+' ? String(l.phone).trim() : (d.length === 10 ? '+91' + d : (d.length === 12 && d.indexOf('91') === 0 ? '+' + d : String(l.phone || '')));
+      try{
+        var r = await LNX.saveContact({
+          name: (l.name || 'Lead') + (l.project ? ' (' + l.project + ')' : ''),
+          phone: phone,
+          company: 'Leado lead' + (l.project ? ' — ' + l.project : ''),
+          note: [l.area ? 'Area: ' + l.area : '', l.source ? 'Source: ' + l.source : '', l.lastTalk ? 'Baat: ' + l.lastTalk : ''].filter(Boolean).join(' | ')
+        });
+        if(r && r.existed) showToast('ℹ️ Ye number pehle se contacts mein hai: ' + (r.existingName || ''));
+        else showToast('✅ ' + (l.name || 'Lead') + ' phone ki contacts mein save ho gaya', 'success');
+      }catch(e){ showToast('⚠️ ' + ((e && e.message) || 'Contact save nahi hua')); }
+    };
+    // "Anjaan number" notification se aaye to nayi lead ka form, number bhar kar
+    async function checkPendingNewLead(){
+      try{
+        var r = await LNX.takePendingNewLead();
+        if(r && r.phone){
+          openAddModal();
+          setTimeout(function(){ var f = document.getElementById('fPhone'); if(f){ f.value = k10(r.phone); f.dispatchEvent(new Event('input')); } }, 200);
+          showToast('📞 Naye number ki lead banayein');
+        }
+      }catch(e){}
+    }
+    window.addEventListener('load', function(){ setTimeout(checkPendingNewLead, 2500); });
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') setTimeout(checkPendingNewLead, 600); });
+
+    // Settings mein "Caller ID" ka card
+    async function renderCallerCard(){
+      var modal = document.getElementById('settingsModal'); if(!modal) return;
+      var host = modal.querySelector('.modal'); if(!host) return;
+      var card = document.getElementById('leadoCallerCard');
+      if(!card){
+        card = document.createElement('div'); card.id = 'leadoCallerCard'; card.className = 'leado-caller-card';
+        // Settings ke heading ke turant neeche
+        host.insertBefore(card, host.children[2] || null);
+      }
+      var s = {}; try{ s = await LNX.callerIdStatus(); }catch(e){}
+      function row(ok, label, btnText, act){
+        return '<div class="lcc-row"><span class="lcc-dot ' + (ok ? 'ok' : '') + '"></span><span class="lcc-label">' + label + '</span>' +
+          (ok ? '<span class="lcc-ok">Chalu</span>' : '<button type="button" class="lcc-btn" data-act="' + act + '">' + btnText + '</button>') + '</div>';
+      }
+      card.innerHTML = '<div class="lcc-title"><i class=ic-phone></i> Caller ID (call aate hi lead ki pehchaan)</div>' +
+        row(s.role, 'Leado ko Caller ID app banayein', 'Chalu karein', 'role') +
+        row(s.overlay, 'Call screen par patti dikhane ki ijazat', 'Ijazat dein', 'overlay') +
+        row(s.contacts, 'Contacts (save + apne logon ko anjaan na maane)', 'Ijazat dein', 'contacts') +
+        '<div class="lcc-note">Aapke clients ke number kisi server par nahi jaate — milan phone ke andar hi hota hai.</div>';
+      card.querySelectorAll('.lcc-btn').forEach(function(b){
+        b.onclick = async function(){
+          var a = b.getAttribute('data-act');
+          try{
+            if(a === 'role') await LNX.requestCallerIdRole();
+            else if(a === 'overlay') await LNX.openOverlaySettings();
+            else if(a === 'contacts') await LNX.requestContactsPermission();
+          }catch(e){ showToast('⚠️ ' + ((e && e.message) || e)); }
+          setTimeout(renderCallerCard, 800);
+        };
+      });
+    }
+    new MutationObserver(function(){
+      var m = document.getElementById('settingsModal');
+      if(m && m.classList.contains('active')) renderCallerCard();
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', function(){
+      var m = document.getElementById('settingsModal');
+      if(document.visibilityState === 'visible' && m && m.classList.contains('active')) setTimeout(renderCallerCard, 500);
+    });
+  }
+
   // ---------- Follow-up alarm: phone khud bajayega (internet ke bina bhi) ----------
   if(!LN) return;
   var CH = 'leado_followups';
@@ -122,6 +211,8 @@
     finally{ busy = false; if(again){ again = false; setTimeout(scheduleAll, 500); } }
   }
   window.leadoNativeScheduleAll = scheduleAll;
+  var _sa = scheduleAll;
+  scheduleAll = async function(){ try{ if(window.leadoSyncCallerData) window.leadoSyncCallerData(); }catch(e){} return _sa(); };
   // Lead save / edit / delete ke baad alarm dobara set karo
   var t = null;
   function soon(){ clearTimeout(t); t = setTimeout(scheduleAll, 1500); }
