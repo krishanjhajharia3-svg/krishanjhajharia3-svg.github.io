@@ -404,7 +404,7 @@ function scheduleAllNotifications(){
     var mVal  = size*mRate;
     var bVal  = size*bRate;
     var loan  = bVal*lPct;
-    var self  = mVal-loan;
+    var self  = Math.max(0, mVal-loan);
     var emi   = calcEMI(loan,ir,tenure);
     var tPay  = emi*tenure*12;
     var pPct  = Math.round(loan/tPay*100);
@@ -1293,4 +1293,13 @@ function testNotification(){
       }
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
+
+// ===== DIN BADALNE PAR REFRESH =====
+// App raat bhar khula rahe to subah 'Aaj ke follow-ups' kal wale na dikhein
+(function(){
+  var day = todayStr();
+  function check(){ var d = todayStr(); if(d !== day){ day = d; try{ refreshAll(); }catch(e){} } }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') check(); });
+  setInterval(check, 60000);
 })();

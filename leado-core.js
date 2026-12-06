@@ -617,7 +617,7 @@ function renderLeads(){
   function buildCard(l){
     const isOD=l.nextDate&&l.nextDate<todayStr()&&l.status!=='converted'&&l.status!=='dead';
     // Avatar initials from name
-    const initials=esc((l.name||'?').trim().split(' ').slice(0,2).map(w=>w[0]||'?').join('').toUpperCase());
+    const initials=esc((l.name||'?').replace(/[^\p{L}\p{N}\s]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?');
     const proj=(l.project||''). replace(/'/g,'`');
     const hasNotes=l.lastTalk||(l.callHistory&&l.callHistory.length);
     // Last call time calculate karo
@@ -1439,23 +1439,23 @@ function showLeadHistory(id){
   // Lead created
   if(l.createdAt){
     events.push({cls:'lh-created',date:new Date(l.createdAt),label:'<i class=ic-sparkles></i> Lead Add Kiya',
-      text:'Source: '+(l.source||'—')+' | Project: '+(l.project||'—')+(l.area?' | Area: '+l.area:'')});
+      text:'Source: '+esc(l.source||'—')+' | Project: '+esc(l.project||'—')+(l.area?' | Area: '+esc(l.area):'')});
   }
   // Calls
   var rLabel={connected:'Baat hui',not_answered:'Nahi utha',busy:'Busy',call_later:'Baad mein'};
   if(l.callHistory&&l.callHistory.length){
     l.callHistory.forEach(function(call){
       var txt='';
-      if(call.duration)txt+='<i class=ic-timer></i> '+call.duration;
-      if(call.notes)txt+=(txt?' | ':'')+' <i class=ic-message></i> '+call.notes;
-      if(call.statusUpdate)txt+=(txt?' | ':'')+'→ '+(slabel[call.statusUpdate]||call.statusUpdate);
+      if(call.duration)txt+='<i class=ic-timer></i> '+esc(call.duration);
+      if(call.notes)txt+=(txt?' | ':'')+' <i class=ic-message></i> '+esc(call.notes);
+      if(call.statusUpdate)txt+=(txt?' | ':'')+'→ '+(slabel[call.statusUpdate]||esc(call.statusUpdate));
       events.push({cls:'lh-call',date:new Date(call.date),label:'<i class=ic-phone></i> Call — '+(rLabel[call.result]||call.result),text:txt});
     });
   }
   // Site visit
   if(l.visited&&l.visitDate){
-    var vtxt=l.visitNotes?'<i class=ic-message></i> '+l.visitNotes:'Visit complete hua';
-    if(l.visitTime)vtxt+=' | <i class=ic-clock></i> '+l.visitTime;
+    var vtxt=l.visitNotes?'<i class=ic-message></i> '+esc(l.visitNotes):'Visit complete hua';
+    if(l.visitTime)vtxt+=' | <i class=ic-clock></i> '+esc(l.visitTime);
     events.push({cls:'lh-visit',date:new Date(l.visitDate),label:'<i class=ic-home></i> Site Visit Hua',text:vtxt});
   }
   // Follow-up
@@ -1463,13 +1463,13 @@ function showLeadHistory(id){
     var isOD=l.nextDate<todayStr()&&l.status!=='converted'&&l.status!=='dead';
     var fd=parseLocalDate(l.nextDate);
     var ftxt='<i class=ic-calendar></i> '+fd.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-    if(l.nextTime)ftxt+=' <i class=ic-clock></i> '+l.nextTime;
-    if(l.nextNote)ftxt+=' | <i class=ic-note></i> '+l.nextNote;
+    if(l.nextTime)ftxt+=' <i class=ic-clock></i> '+esc(l.nextTime);
+    if(l.nextNote)ftxt+=' | <i class=ic-note></i> '+esc(l.nextNote);
     events.push({cls:'lh-followup',date:fd,label:'<i class=ic-calendar></i> Follow-Up'+(isOD?' <i class=ic-alert></i> Overdue!':''),text:ftxt});
   }
   // Last talk
   if(l.lastTalk){
-    events.push({cls:'lh-note',date:l.lastUpdated?new Date(l.lastUpdated):new Date(),label:'<i class=ic-message></i> Last Baat',text:l.lastTalk});
+    events.push({cls:'lh-note',date:l.lastUpdated?new Date(l.lastUpdated):new Date(),label:'<i class=ic-message></i> Last Baat',text:esc(l.lastTalk)});
   }
   // Sort latest first
   events.sort(function(a,b){return b.date-a.date;});
@@ -1577,7 +1577,7 @@ function updateBottomNav(tab){
   const bn=document.getElementById('bn-'+tab);if(bn)bn.classList.add('active');
 }
 
-function formatDate(ds){if(!ds)return'—';var _d=/^\d{4}-\d{2}-\d{2}$/.test(ds)?parseLocalDate(ds):new Date(ds);return _d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});}
+function formatDate(ds){if(!ds)return'—';var _d=/^\d{4}-\d{2}-\d{2}$/.test(ds)?parseLocalDate(ds):new Date(ds);if(isNaN(_d))return'—';var _o={day:'numeric',month:'short'};if(_d.getFullYear()!==new Date().getFullYear())_o.year='numeric';return _d.toLocaleDateString('en-IN',_o);}
 
 function openSearch(){switchTabByName('leads');document.getElementById('searchInput').focus();}
 
