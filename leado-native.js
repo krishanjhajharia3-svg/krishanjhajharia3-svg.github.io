@@ -228,3 +228,49 @@
   window.addEventListener('load', function(){ setTimeout(setup, 1500); });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') soon(); });
 })();
+
+// ===== Upar ki patti (status bar) ke icons ka rang =====
+// Phone ki dark/light setting ki jagah Leado ke theme ke hisaab se:
+// dark theme -> safed icons, light theme -> kaale icons. PIN/splash screen hamesha dark.
+(function(){
+  var C = window.Capacitor;
+  if(!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var SB = (C.Plugins || {}).SystemBars;
+  if(!SB || !SB.setStyle) return;
+  var last = '';
+  // Agar Leado khud patti ke peeche tak nahi failta (purana WebView), to patti ke peeche
+  // phone ka safed rang hota hai -> wahan hamesha kaale icons.
+  function behindBar(){
+    try{
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;top:0;left:0;width:1px;visibility:hidden;pointer-events:none;height:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px))';
+      document.body.appendChild(d); var h = d.getBoundingClientRect().height; d.remove();
+      return h > 0;
+    }catch(e){ return true; }
+  }
+  function want(){
+    var b = document.body; if(!b) return 'DARK';
+    if(!behindBar()) return 'LIGHT';
+    var dark = !b.classList.contains('light-mode');
+    var pin = document.getElementById('pinScreen');
+    var spl = document.getElementById('splashScreen');
+    var ob  = document.getElementById('onboardScreen');
+    if(pin && pin.classList.contains('show')) dark = true;
+    if(spl && getComputedStyle(spl).display !== 'none' && getComputedStyle(spl).opacity !== '0') dark = true;
+    if(ob && getComputedStyle(ob).display !== 'none') dark = true;
+    if(document.querySelector('.modal-overlay.active')) dark = true; // form ke peeche andhera parda
+    return dark ? 'DARK' : 'LIGHT';
+  }
+  function apply(){
+    var s = want(); if(s === last) return; last = s;
+    try{ SB.setStyle({ style: s }); }catch(e){}
+  }
+  var t; function soon(){ clearTimeout(t); t = setTimeout(apply, 60); }
+  function start(){
+    apply();
+    try{ new MutationObserver(soon).observe(document.body, { attributes:true, attributeFilter:['class','style'], subtree:true }); }catch(e){}
+    setTimeout(apply, 1500); setTimeout(apply, 4000);
+  }
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ last=''; apply(); } });
+})();
