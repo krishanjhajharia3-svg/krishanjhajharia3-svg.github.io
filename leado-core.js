@@ -1734,7 +1734,7 @@ if('serviceWorker' in navigator){
   // SW message — notification tap se lead open
   navigator.serviceWorker.addEventListener('message', function(e){
     if(e.data && e.data.type === 'OPEN_LEAD' && e.data.leadId){
-      try{ editLead(e.data.leadId); }catch(err){}
+      leadoOpenLeadFromNotif(e.data.leadId);
     }
   });
 }
@@ -2180,3 +2180,40 @@ switchTab = function(tab, btn) {
 
 // NOTE: renderLeads, updateStats, renderHomeDashboard — ab showMainApp() mein chalte hain
 // Tab switch hone par bhi render hota hai — startup par nahi
+
+
+// ===== Notification tap -> seedha wahi lead kholo =====
+// App band ho to bhi: leads load + PIN unlock hone tak rukta hai, phir lead kholta hai
+function leadoOpenLeadFromNotif(id){
+  if(!id) return;
+  window._pendingOpenLead = String(id);
+  var tries = 0;
+  clearInterval(window._pendingOpenTimer);
+  window._pendingOpenTimer = setInterval(function(){
+    tries++;
+    var pin = document.getElementById('pinScreen');
+    var locked = pin && pin.classList.contains('show');
+    var want = window._pendingOpenLead;
+    var found = want && Array.isArray(leads) && leads.some(function(x){ return String(x.id) === want; });
+    if(window._appShown && !locked && found){
+      clearInterval(window._pendingOpenTimer);
+      window._pendingOpenLead = null;
+      try{ document.querySelectorAll('.modal-overlay.active').forEach(function(m){ if(m.id!=='leadModal') m.classList.remove('active'); }); }catch(e){}
+      try{ switchTabByName('followup'); updateBottomNav('followup'); }catch(e){}
+      setTimeout(function(){ try{ editLead(leads.find(function(x){ return String(x.id) === want; }).id); }catch(e){} }, 200);
+    } else if(tries > 200){ // ~80 sec
+      clearInterval(window._pendingOpenTimer);
+      window._pendingOpenLead = null;
+      try{ switchTabByName('followup'); updateBottomNav('followup'); }catch(e){}
+      if(window._appShown && !found){ try{ showToast('Ye lead ab list mein nahi hai'); }catch(e){} }
+    }
+  }, 400);
+}
+window.leadoOpenLeadFromNotif = leadoOpenLeadFromNotif;
+// Web: notification se ?lead=ID wala link khula ho
+(function(){
+  try{
+    var q = new URLSearchParams(location.search).get('lead');
+    if(q){ history.replaceState(null, '', location.pathname); leadoOpenLeadFromNotif(q); }
+  }catch(e){}
+})();

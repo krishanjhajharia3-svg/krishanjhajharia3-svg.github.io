@@ -161,6 +161,15 @@
     return isNaN(d) ? null : d;
   }
   var ready = false;
+  // Tap listener turant lagao (app band se khule tab bhi event na chhoote)
+  try{
+      LN.addListener('localNotificationActionPerformed', function(ev){
+      var lid = null;
+      try{ lid = ev && ev.notification && ev.notification.extra && ev.notification.extra.leadId; }catch(e){}
+      if(lid && window.leadoOpenLeadFromNotif){ window.leadoOpenLeadFromNotif(lid); return; }
+      try{ switchTabByName('followup'); updateBottomNav('followup'); }catch(e){}
+    });
+  }catch(e){}
   async function setup(){
     try{
       await LN.createChannel({ id: CH, name: 'Follow-up reminders', description: 'Lead follow-up ke alarm', importance: 5, visibility: 1, vibration: true, lights: true, lightColor: '#4F7CFF' });
@@ -171,9 +180,7 @@
       ready = perm.display === 'granted';
       if(!ready) showToast('⚠️ Reminder ke liye notification permission dein (Settings → Apps → Leado)');
     }catch(e){ ready = false; }
-    LN.addListener('localNotificationActionPerformed', function(ev){
-      try{ switchTabByName('followup'); updateBottomNav('followup'); }catch(e){}
-    });
+
     scheduleAll();
   }
   var busy = false, again = false;
