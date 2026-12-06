@@ -1032,3 +1032,20 @@ body.light-mode .sticky-actions{background:#fff}
    aur unke tap kha jata tha — "Radd karein", "Visit save karein" wagairah. */
 .toast{pointer-events:none!important}
 .toast:not(.show){visibility:hidden}
+
+/* ✅ v7.8: Naye Android (edge-to-edge) — upar ghadi wali patti aur neeche navigation
+   patti ke peeche button na dabein. Patti na ho to sab 0 rehta hai, kuch nahi badalta. */
+:root{
+  --sat:max(var(--safe-area-inset-top,0px),env(safe-area-inset-top,0px));
+  --sab:max(var(--safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px));
+}
+.app-header{padding-top:calc(10px + var(--sat))!important}
+.bottom-nav{padding-bottom:max(8px,var(--sab))!important}
+@media(max-width:768px){.fab{bottom:calc(90px + var(--sab))!important}}
+.toast{bottom:calc(90px + var(--sab))!important}
+.notif-popup{top:calc(70px + var(--sat))!important}
+.modal{padding-bottom:calc(30px + var(--sab))!important;max-height:calc(92vh - var(--sat))!important}
+.sticky-actions{padding-bottom:calc(38px + var(--sab))!important}
+#visitModal .modal{padding-bottom:0!important}
+#visitModal .modal > div:last-child{padding-bottom:calc(20px + var(--sab))!important}
+#pinScreen,#onboardScreen{padding-top:var(--sat);padding-bottom:var(--sab)}
