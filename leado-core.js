@@ -457,7 +457,7 @@ async function firebaseGoogleLogin(){
     try{
       const { signInWithPopup } = window._fbFunctions;
       window._fbProvider.setCustomParameters({ prompt: 'select_account' });
-      const result = await signInWithPopup(window._fbAuth, window._fbProvider);
+      const result = window.LEADO_NATIVE ? await window.leadoNativeGoogleSignIn() : await signInWithPopup(window._fbAuth, window._fbProvider);
       if(result && result.user){
         window._fbUser = result.user;
         updateFirebaseUI(result.user);
@@ -468,6 +468,7 @@ async function firebaseGoogleLogin(){
       }
     } catch(popupErr){
       console.log('[Auth] Popup error:', popupErr.code);
+      if(window.LEADO_NATIVE){ showToast('❌ Google login nahi hua: ' + (popupErr.message || popupErr.code || '')); return; }
       // Popup block hua — redirect try karo
       try{
         localStorage.setItem('fb_login_pending','1');
@@ -1905,7 +1906,7 @@ async function pinForgot() {
     if (!confirm('PIN reset karne ke liye apne Google account (' + (fbUser.email || '') + ') se dobara login karein.')) return;
     try {
       window._fbProvider.setCustomParameters({ prompt: 'select_account' });
-      const res = await window._fbFunctions.signInWithPopup(window._fbAuth, window._fbProvider);
+      const res = window.LEADO_NATIVE ? await window.leadoNativeGoogleSignIn() : await window._fbFunctions.signInWithPopup(window._fbAuth, window._fbProvider);
       if (!res || !res.user || res.user.uid !== fbUser.uid) { err.textContent = 'Yeh wahi Google account nahi hai'; return; }
     } catch (e) { err.textContent = 'Google login nahi ho paya — dobara try karein'; return; }
   } else {

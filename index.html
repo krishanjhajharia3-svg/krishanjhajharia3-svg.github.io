@@ -19,7 +19,7 @@
 <!-- Firebase SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
   import { getFirestore, doc, setDoc, getDoc, collection, getDocs, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   // ✅ Messaging lazy load — sirf notification permission milne par load hoga
   // import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
@@ -45,7 +45,8 @@
   window._fbAuth = auth;
   window._fbDb = db;
   window._fbProvider = provider;
-  window._fbFunctions = { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, doc, setDoc, getDoc, collection, getDocs, deleteDoc, writeBatch };
+  window._fbFunctions = { signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, signInWithCredential, doc, setDoc, getDoc, collection, getDocs, deleteDoc, writeBatch };
+  window._fbGoogleAuthProvider = GoogleAuthProvider;
 
   // ===== FCM TOKEN SAVE — Lazy load with dynamic import =====
   // FCM ke liye alag scope wala service worker. OneSignal '/' scope par apni push
@@ -135,7 +136,7 @@
     localStorage.removeItem('fb_login_pending');
   });
 </script>
-<link rel="stylesheet" href="leado.css?v=7.2">
+<link rel="stylesheet" href="leado.css?v=7.3">
 
 </head>
 <body>
@@ -1164,10 +1165,10 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="leado-core.js?v=7.2"></script>
+<script src="leado-core.js?v=7.3"></script>
 
 <!-- ✅ WebIntoApp External Link Fix: WhatsApp, Google Drive, Phone sab bahar khulenge -->
-<script src="leado-features.js?v=7.2"></script>
+<script src="leado-features.js?v=7.3"></script><script src="leado-native.js?v=7.3"></script>
 
 <!-- ===== FOLLOW-UP FIXER MODAL ===== -->
 <div class="modal-overlay" id="fixerModal">
