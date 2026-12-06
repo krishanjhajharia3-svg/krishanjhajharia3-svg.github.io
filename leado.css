@@ -1027,3 +1027,8 @@ body.light-mode .sticky-actions{background:#fff}
 .lcc-ok{font-size:11.5px;font-weight:600;color:var(--status-done)}
 .lcc-btn{border:0;border-radius:9px;background:var(--accent-primary);color:#fff;font-size:12px;font-weight:600;padding:7px 10px;min-height:32px}
 .lcc-note{font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4}
+
+/* ✅ FIX v7.8: chhupa hua toast (opacity 0) neeche ke buttons ke upar baitha rehta tha
+   aur unke tap kha jata tha — "Radd karein", "Visit save karein" wagairah. */
+.toast{pointer-events:none!important}
+.toast:not(.show){visibility:hidden}
