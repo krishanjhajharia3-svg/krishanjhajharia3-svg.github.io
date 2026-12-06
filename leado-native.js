@@ -33,6 +33,34 @@
     window.location.href = url;   // app ise WhatsApp mein kholta hai
   };
 
+  // ---------- Voice se likhna: Android ki apni "bol kar likho" service ----------
+  var SR = P.SpeechRecognition;
+  if(SR){
+    window.startVoice = async function(targetId, btnId, mode){
+      var btn = document.getElementById(btnId), input = document.getElementById(targetId);
+      if(!btn || !input) return;
+      if(btn.classList.contains('listening')){ try{ await SR.stop(); }catch(e){} btn.classList.remove('listening'); return; }
+      try{
+        var av = await SR.available();
+        if(!av || !av.available){ showToast('⚠️ Phone mein voice service nahi mili — Google app update karein'); return; }
+        var perm = await SR.checkPermissions();
+        if(perm.speechRecognition !== 'granted') perm = await SR.requestPermissions();
+        if(perm.speechRecognition !== 'granted'){ showToast('⚠️ Mic ki permission dein (Settings → Apps → Leado → Permissions)'); return; }
+        btn.classList.add('listening');
+        var res = await SR.start({ language: targetId === 'fName' ? 'en-IN' : 'hi-IN', maxResults: 1, prompt: 'Boliye…', popup: true, partialResults: false });
+        var t = (res && res.matches && res.matches[0]) || '';
+        if(!t){ showToast('⚠️ Kuch suna nahi — dobara boliye'); return; }
+        if(mode === 'number') t = t.replace(/[^0-9]/g, '');
+        if(input.tagName === 'TEXTAREA') input.value = input.value ? input.value + ' ' + t : t; else input.value = t;
+        input.dispatchEvent(new Event('input'));
+        showToast('✅ Suna: ' + t.slice(0, 30));
+      }catch(e){
+        var m = (e && e.message) || String(e);
+        showToast(/cancel|No match|didn/i.test(m) ? '⚠️ Kuch suna nahi — dobara boliye' : '⚠️ Voice: ' + m);
+      }finally{ btn.classList.remove('listening'); }
+    };
+  }
+
   // ---------- Follow-up alarm: phone khud bajayega (internet ke bina bhi) ----------
   if(!LN) return;
   var CH = 'leado_followups';
