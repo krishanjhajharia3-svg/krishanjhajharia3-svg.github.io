@@ -1112,7 +1112,14 @@ function editLead(id){
   document.getElementById('fNextNote').value=l.nextNote||'';
   document.getElementById('leadModal').classList.add('active');
 }
-function closeModal(){document.getElementById('leadModal').classList.remove('active');}
+function closeModal(){try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}document.getElementById('leadModal').classList.remove('active');}
+// ✅ FIX: Keyboard khula ho to form ke button pehli baar mein tap nahi lete the
+// (tap se pehle keyboard band hota, form khisakta, aur tap chook jata). Button par
+// touch hote hi focus wahi rehne do — layout nahi hilega, click pakka lagega.
+document.addEventListener('mousedown',function(e){
+  var b=e.target&&e.target.closest&&e.target.closest('.modal-overlay button, .sticky-actions button');
+  if(b) e.preventDefault();
+},true);
 function clearForm(){
   ['fName','fPhone','fArea','fLastTalk','fNextDate','fNextTime','fNextNote','fProjectOther'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('fProject').value='';
